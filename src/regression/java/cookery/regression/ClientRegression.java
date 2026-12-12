@@ -45,6 +45,13 @@ public final class ClientRegression {
             check(mc.level != null && mc.player != null, "Quick play world did not load");
             check(net.neoforged.fml.ModLoader.getLoadingErrors().isEmpty(), "Loader reported errors");
             verifyTranslations();
+            var ham = com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks.COLD_CUT_HAM_SLICES.get();
+            var platter = new com.github.ysbbbbbb.kaleidoscopecookery.blockentity.food.FoodBiteThreeByThreeBlockEntity(
+                mc.player.blockPosition(), ham.defaultBlockState());
+            check(mc.getBlockEntityRenderDispatcher().<com.github.ysbbbbbb.kaleidoscopecookery.blockentity.food.FoodBiteThreeByThreeBlockEntity, com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.render.RuntimeColdCutHamSlicesRenderer.State>getRenderer(platter)
+                instanceof com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.render.RuntimeColdCutHamSlicesRenderer,
+                "Placed ham platter must have a baked renderer");
+            log("DECEMBER_HAM_RENDERER baked and registered for the placed platter");
             AdvancementBackgroundRegression.verify(mc);
             var position = mc.player.blockPosition();
             var before = mc.level.getBlockState(position);
@@ -73,7 +80,16 @@ public final class ClientRegression {
                 check(net.minecraft.locale.Language.getInstance().has(key), "Missing 1.6.0 translation " + key);
             }
             log("VERSION_1_6_0 lunch bag client inventory preserved; enchantment and bag translations resolved");
+            check(!Boolean.getBoolean("cookery.requireJei") || ModList.get().isLoaded("jei"), "Required JEI mod did not load");
             if (ModList.get().isLoaded("jei")) JeiRegression.verify();
+            if (ModList.get().isLoaded("farmersdelight")) {
+                var rice = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                    net.minecraft.resources.Identifier.parse("farmersdelight:rice"));
+                var grains = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                    net.minecraft.resources.Identifier.parse("kaleidoscope_cookery:bamboo_tube_rice_grains"));
+                check(new net.minecraft.world.item.ItemStack(rice).is(grains), "Farmer's Delight rice missing from bamboo tube rice ingredient tag");
+                log("FARMERS_DELIGHT_RICE bamboo tube rice ingredient accepts farmersdelight:rice");
+            }
             log("PASS joined world; jade=" + ModList.get().isLoaded("jade") + "; farmersdelight=" + ModList.get().isLoaded("farmersdelight"));
         } catch (Throwable error) {
             log("FAIL " + error);
