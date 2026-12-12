@@ -55,6 +55,8 @@ public final class RuntimeTeapotOverlay implements GuiLayer {
          Component fluidText;
          if (teapot.getTeaFluidId().equals(TeapotRecipeSerializer.EMPTY_TEA_FLUID)) {
             fluidText = Component.translatable("mco.configure.world.slot.empty");
+         } else if (teapot.getTeaFluidId().equals(com.github.ysbbbbbb.kaleidoscopecookery.init.ModSoupBases.MILK)) {
+            fluidText = net.minecraft.world.item.Items.MILK_BUCKET.getDefaultInstance().getHoverName();
          } else {
             Fluid fluid = BuiltInRegistries.FLUID.getValue(teapot.getTeaFluidId());
             fluidText = Component.translatable(fluid.getFluidType().getDescriptionId());

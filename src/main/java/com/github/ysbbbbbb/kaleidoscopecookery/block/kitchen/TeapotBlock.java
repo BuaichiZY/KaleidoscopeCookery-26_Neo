@@ -128,7 +128,9 @@ public class TeapotBlock extends HorizontalDirectionalBlock implements SimpleWat
          return InteractionResult.TRY_WITH_EMPTY_HAND;
       } else if (level.getBlockEntity(pos) instanceof ITeapot teapot) {
          ItemStack mainHandItem = player.getMainHandItem();
-         if (FluidUtils.hasFluidHandler(mainHandItem)) {
+         if (mainHandItem.is(net.minecraft.world.item.Items.MILK_BUCKET)) {
+            return teapot.addTeaFluid(level, player, mainHandItem) ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+         } else if (mainHandItem.is(net.minecraft.world.item.Items.BUCKET) || FluidUtils.hasFluidHandler(mainHandItem)) {
             if (FluidUtils.hasFluid(mainHandItem)) {
                boolean result = teapot.addTeaFluid(level, player, mainHandItem);
                return result ? InteractionResult.SUCCESS : InteractionResult.CONSUME;

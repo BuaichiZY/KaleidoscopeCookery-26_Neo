@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -33,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class FoodBiteThreeByThreeBlock extends FoodBiteBlock implements EntityBlock {
    public static final EnumProperty<NinePart> PART = EnumProperty.create("part", NinePart.class);
+   private static final IntegerProperty PLATTER_BITES = IntegerProperty.create("bites", 0, 8);
    private static final VoxelShape LEFT_UP = Block.box(4.0, 0.0, 4.0, 16.0, 2.0, 16.0);
    private static final VoxelShape UP = Block.box(0.0, 0.0, 4.0, 16.0, 2.0, 16.0);
    private static final VoxelShape RIGHT_UP = Block.box(0.0, 0.0, 4.0, 12.0, 2.0, 16.0);
@@ -52,7 +54,7 @@ public class FoodBiteThreeByThreeBlock extends FoodBiteBlock implements EntityBl
       );
    }
 
-   private static void handleRemove(Level world, BlockPos pos, BlockState state, @Nullable Player player) {
+   private static void handleRemove(Level world, BlockPos pos, BlockState state, boolean drop, @Nullable Player player) {
       if (!world.isClientSide()) {
          NinePart part = (NinePart)state.getValue(PART);
          BlockPos centerPos = pos.subtract(new Vec3i(part.getPosX(), 0, part.getPosY()));
@@ -62,7 +64,11 @@ public class FoodBiteThreeByThreeBlock extends FoodBiteBlock implements EntityBl
                for (int j = -1; j < 2; j++) {
                   BlockPos offsetPos = centerPos.offset(i, 0, j);
                   if (i == 0 && j == 0) {
-                     world.destroyBlock(offsetPos, true, player);
+                     if (drop) {
+                        world.destroyBlock(offsetPos, true, player);
+                     } else {
+                        world.removeBlock(offsetPos, false);
+                     }
                   } else {
                      world.setBlock(offsetPos, Blocks.AIR.defaultBlockState(), 35);
                   }
@@ -82,23 +88,25 @@ public class FoodBiteThreeByThreeBlock extends FoodBiteBlock implements EntityBl
       } else {
          int bites = (Integer)centerState.getValue(this.bites);
          if (bites >= this.getMaxBites()) {
-            handleRemove(level, centerPos, centerState, player);
+            handleRemove(level, centerPos, centerState, false, player);
             return InteractionResult.SUCCESS;
          } else {
-            return level.isClientSide() && this.eat(level, centerPos, centerState, player).consumesAction()
-               ? InteractionResult.SUCCESS
-               : this.eat(level, centerPos, centerState, player);
+            InteractionResult result = this.eat(level, centerPos, centerState, player);
+            if (!level.isClientSide() && result.consumesAction() && bites + 1 >= this.getMaxBites()) {
+               handleRemove(level, centerPos, centerState, false, player);
+            }
+            return result;
          }
       }
    }
 
    public BlockState playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
-      handleRemove(world, pos, state, player);
+      handleRemove(world, pos, state, true, player);
       return super.playerWillDestroy(world, pos, state, player);
    }
 
    public void onBlockExploded(BlockState state, net.minecraft.server.level.ServerLevel world, BlockPos pos, Explosion explosion) {
-      handleRemove(world, pos, state, null);
+      handleRemove(world, pos, state, true, null);
       super.onBlockExploded(state, world, pos, explosion);
    }
 
@@ -132,6 +140,11 @@ public class FoodBiteThreeByThreeBlock extends FoodBiteBlock implements EntityBl
             }
          }
       }
+   }
+
+   @Override
+   protected IntegerProperty bitesProperty() {
+      return PLATTER_BITES;
    }
 
    @Override

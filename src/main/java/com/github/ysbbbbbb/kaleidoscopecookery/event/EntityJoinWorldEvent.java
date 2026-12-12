@@ -39,16 +39,16 @@ public class EntityJoinWorldEvent {
          creeper.goalSelector.addGoal(
             3, new AvoidEntityGoal<LivingEntity>(creeper, LivingEntity.class, 6.0F, 1.0, 1.2, e -> e.hasEffect(ModEffects.MUSTARD))
          );
-      } else if (entity instanceof net.minecraft.world.entity.animal.bee.Bee mob) {
+      } else if (entity instanceof net.minecraft.world.entity.animal.bee.Bee mob && mob.getAttributes().hasAttribute(Attributes.TEMPT_RANGE)) {
          mob.goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(
             mob, 1.25, net.minecraft.world.item.crafting.Ingredient.of(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.CANDIED_GLOW_BERRY_SKEWER.get(), com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.CANDIED_APPLE_SKEWER.get()), false));
-      } else if (entity instanceof net.minecraft.world.entity.animal.fox.Fox mob) {
+      } else if (entity instanceof net.minecraft.world.entity.animal.fox.Fox mob && mob.getAttributes().hasAttribute(Attributes.TEMPT_RANGE)) {
          mob.goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(
             mob, 1.0, net.minecraft.world.item.crafting.Ingredient.of(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.CANDIED_SWEET_BERRY_SKEWER.get()), false));
-      } else if (entity instanceof net.minecraft.world.entity.animal.chicken.Chicken mob) {
+      } else if (entity instanceof net.minecraft.world.entity.animal.chicken.Chicken mob && mob.getAttributes().hasAttribute(Attributes.TEMPT_RANGE)) {
          mob.goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(
             mob, 1.0, net.minecraft.world.item.crafting.Ingredient.of(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.CANDIED_CATERPILLAR_SKEWER.get()), false));
-      } else if (entity instanceof net.minecraft.world.entity.monster.Enderman mob) {
+      } else if (entity instanceof net.minecraft.world.entity.monster.Enderman mob && mob.getAttributes().hasAttribute(Attributes.TEMPT_RANGE)) {
          mob.goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(
             mob, 1.0, net.minecraft.world.item.crafting.Ingredient.of(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.CANDIED_CHORUS_FRUIT_SKEWER.get()), false));
       }

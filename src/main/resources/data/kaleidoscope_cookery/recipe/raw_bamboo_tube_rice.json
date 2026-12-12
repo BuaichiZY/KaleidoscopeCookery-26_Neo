@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     "minecraft:bamboo",
-    "#c:grain/rice",
+    "#kaleidoscope_cookery:bamboo_tube_rice_grains",
     "#c:raw_meats"
   ],
   "result": {

@@ -120,6 +120,9 @@ public final class CookeryRegression {
             Version160Regression.verify(level, player);
             Version170Regression.verify(level, player);
             Version170Regression.verifyComposting(level);
+            verifyDecemberFixes(level, player);
+            Version170Regression.verifyTemptationCompatibility(level);
+            log("TEMPTATION_COMPAT skips attribute-less Enderman; vanilla skewer goal preserved");
             log("COMPOSTING all 14 upstream items consumed, exact probability groups and ineligible shelf checked");
             log("VERSION_1_7_0 linked shelves, 256-stack persistence, recipe dispense and syrup batch extraction passed");
             log("VERSION_1_6_0 dispenser, multi-output save migration, lunch bag, millstone and enchantments passed");
@@ -545,6 +548,71 @@ public final class CookeryRegression {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void verifyDecemberFixes(ServerLevel level, FakePlayer player) throws Exception {
+        var pos = new net.minecraft.core.BlockPos(9, 122, 9);
+        var ham = (com.github.ysbbbbbb.kaleidoscopecookery.block.food.FoodBiteThreeByThreeBlock)
+            com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks.COLD_CUT_HAM_SLICES.get();
+        var state = ham.defaultBlockState();
+        level.setBlock(pos, state, 3);
+        ham.setPlacedBy(level, pos, state, player, new ItemStack(ham));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+            net.minecraft.core.Direction.UP, pos, false);
+        for (int bite = 0; bite < 8; bite++) {
+            check(ham.useWithoutItem(level.getBlockState(pos), level, pos, player, hit).consumesAction(), "ham bite " + bite);
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            check(level.getBlockState(pos.offset(x, 0, z)).isAir(), "ham footprint must clear after last bite");
+        }
+
+        var teapot = (com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.TeapotBlockEntity)
+            placeTeapotForBrewing(level, pos);
+        check(useTeapot(level, player, teapot.getBlockPos(), new ItemStack(Items.MILK_BUCKET))
+            && player.getMainHandItem().is(Items.BUCKET), "milk bucket insertion");
+        check(useTeapot(level, player, teapot.getBlockPos(), player.getMainHandItem())
+            && player.getMainHandItem().is(Items.MILK_BUCKET), "milk bucket retrieval");
+        check(useTeapot(level, player, teapot.getBlockPos(), player.getMainHandItem()), "milk bucket reinsertion");
+        var butterBag = new ItemStack(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.BUTTER_TEA_BAG.get());
+        check(useTeapot(level, player, teapot.getBlockPos(), butterBag) && butterBag.isEmpty(), "butter tea inputs");
+        var ticks = teapot.getClass().getDeclaredField("currentTick");
+        ticks.setAccessible(true);
+        ticks.setInt(teapot, 0);
+        teapot.tick(level);
+        check(teapot.getResult().is(BuiltInRegistries.ITEM.getValue(id("kaleidoscope_cookery:butter_tea"))), "butter tea brewed");
+        level.removeBlock(teapot.getBlockPos(), false);
+        teapot = (com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.TeapotBlockEntity) placeTeapotForBrewing(level, pos);
+        check(teapot.receiveDripstoneFluid(net.minecraft.world.level.material.Fluids.WATER), "water added");
+        check(!teapot.addIngredient(level, player, new ItemStack(Items.STONE)), "arbitrary item rejected");
+        check(teapot.addIngredient(level, player, new ItemStack(com.github.ysbbbbbb.kaleidoscopecookery.init.ModItems.BUTTER_TEA_BAG.get())),
+            "recognized tea bag with the wrong liquid");
+        ticks.setInt(teapot, 0);
+        teapot.tick(level);
+        check(teapot.getResult().is(BuiltInRegistries.ITEM.getValue(id("kaleidoscope_cookery:mystery_tea"))), "mystery tea brewed");
+        level.removeBlock(teapot.getBlockPos(), false);
+        log("DECEMBER_FIXES ate all eight ham servings; milk bucket round-trip; butter and mystery tea brewed");
+    }
+
+    private static boolean useTeapot(ServerLevel level, FakePlayer player, net.minecraft.core.BlockPos pos, ItemStack held) {
+        var state = level.getBlockState(pos);
+        var block = (com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.TeapotBlock) state.getBlock();
+        player.setItemSlot(EquipmentSlot.MAINHAND, held);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+            net.minecraft.core.Direction.UP, pos, false);
+        return block.useItemOn(held, state, level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit)
+            == net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    private static net.minecraft.world.level.block.entity.BlockEntity placeTeapotForBrewing(ServerLevel level, net.minecraft.core.BlockPos base) {
+        var pos = base;
+        for (int i = 0; Math.floorMod(level.getGameTime() + pos.hashCode(), 23) != 0; i++) {
+            check(i < 23, "could not align teapot test tick");
+            pos = pos.above();
+        }
+        level.removeBlock(pos, false);
+        level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+        level.setBlock(pos, com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks.TEAPOT.get().defaultBlockState(), 3);
+        return level.getBlockEntity(pos);
+    }
+
     private static void testRecipes(ServerLevel level) throws Exception {
         var manager = level.getServer().getRecipeManager();
         var expected = new String(CookeryRegression.class.getResourceAsStream("/expected-recipes.txt").readAllBytes()).lines().toList();

@@ -52,7 +52,7 @@ public class FoodBiteBlock extends FoodBlock {
    public FoodBiteBlock(FoodProperties foodProperties, int maxBites, @Nullable FoodBiteAnimateTicks.AnimateTick animateTick) {
       this.maxBites = maxBites;
       this.foodProperties = foodProperties;
-      this.bites = BITES;
+      this.bites = this.bitesProperty();
       this.animateTick = animateTick;
       this.registerDefaultState(
          (BlockState)((BlockState)((BlockState)((BlockState)this.stateDefinition.any()).setValue(this.bites, 0)).setValue(FACING, Direction.SOUTH))
@@ -67,6 +67,10 @@ public class FoodBiteBlock extends FoodBlock {
    public FoodBiteBlock setAABB(VoxelShape aabb) {
       this.aabb = aabb;
       return this;
+   }
+
+   protected IntegerProperty bitesProperty() {
+      return BITES;
    }
 
    public IntegerProperty getBites() {
@@ -97,6 +101,7 @@ public class FoodBiteBlock extends FoodBlock {
       if (!player.canEat(this.foodProperties.canAlwaysEat())) {
          return InteractionResult.PASS;
       } else {
+         if (level.isClientSide()) return InteractionResult.SUCCESS;
          double radio = 1.0;
          int qualityNum = (Integer)state.getValue(QUALITY);
          if (qualityNum != DEFAULT_QUALITY) {
@@ -132,11 +137,11 @@ public class FoodBiteBlock extends FoodBlock {
    }
 
    protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
-      builder.add(new Property[]{BITES, FACING, QUALITY});
+      builder.add(new Property[]{this.bitesProperty(), FACING, QUALITY});
    }
 
    protected void createBitesBlockStateDefinition(Builder<Block, BlockState> builder) {
-      builder.add(new Property[]{BITES, FACING, QUALITY});
+      builder.add(new Property[]{this.bitesProperty(), FACING, QUALITY});
    }
 
    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {

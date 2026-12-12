@@ -1,5 +1,11 @@
 package cookery.regression;
 
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import com.github.ysbbbbbb.kaleidoscopecookery.event.EntityJoinWorldEvent;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.KitchenShelfBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.KitchenShelfBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.StockpotBlockEntity;
@@ -110,6 +116,27 @@ final class Version170Regression {
         check(stack.getCount() == 1 && filled.getValue(ComposterBlock.LEVEL) == 1
             && level.getBlockState(pos).getValue(ComposterBlock.LEVEL) == 1,
             item + " must be consumed and fill one layer in an empty composter");
+    }
+
+    static void verifyTemptationCompatibility(ServerLevel level) throws ReflectiveOperationException {
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:enderman"));
+        var enderman = (net.minecraft.world.entity.Mob) type.create(level, EntitySpawnReason.COMMAND);
+        check(enderman != null, "created a disposable test enderman");
+        int originalGoals = enderman.goalSelector.getAvailableGoals().size();
+        var event = new EntityJoinLevelEvent(enderman, level);
+
+        var attributes = LivingEntity.class.getDeclaredField("attributes");
+        attributes.setAccessible(true);
+        var originalAttributes = enderman.getAttributes();
+        // Simulate a modded Enderman type whose default attributes omit TEMPT_RANGE.
+        attributes.set(enderman, new AttributeMap(LivingEntity.createLivingAttributes().build()));
+        check(!enderman.getAttributes().hasAttribute(Attributes.TEMPT_RANGE), "simulated missing temptation range");
+        EntityJoinWorldEvent.onCatJoinWorld(event);
+        check(enderman.goalSelector.getAvailableGoals().size() == originalGoals, "missing range skips skewer temptation");
+
+        attributes.set(enderman, originalAttributes);
+        EntityJoinWorldEvent.onCatJoinWorld(event);
+        check(enderman.goalSelector.getAvailableGoals().size() == originalGoals + 1, "vanilla enderman keeps skewer temptation");
     }
 
     private static void check(boolean value, String description) {
