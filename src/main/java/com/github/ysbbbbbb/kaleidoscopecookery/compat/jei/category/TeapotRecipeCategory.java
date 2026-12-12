@@ -64,10 +64,11 @@ public class TeapotRecipeCategory implements IRecipeCategory<RecipeHolder<Teapot
       List<ItemStack> inputs = recipe.ingredient().items().map(item -> new ItemStack(item, recipe.ingredientCount())).toList();
       ItemStack output = recipe.result().copyWithCount(12);
       Fluid fluid = (Fluid)BuiltInRegistries.FLUID.getValue(recipe.teaFluid());
-      Item bucket = fluid.getBucket();
+      Item bucket = recipe.teaFluid().equals(com.github.ysbbbbbb.kaleidoscopecookery.init.ModSoupBases.MILK)
+         ? net.minecraft.world.item.Items.MILK_BUCKET : fluid.getBucket();
       builder.addSlot(RecipeIngredientRole.INPUT, 65, 3).setStandardSlotBackground().addItemLike(bucket);
       builder.addSlot(RecipeIngredientRole.INPUT, 83, 3).setStandardSlotBackground().addItemStacks(inputs);
-      builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 30).addItemStack(output);
+      builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 45).addItemStack(output);
    }
 
    public RecipeType<RecipeHolder<TeapotRecipe>> getRecipeType() {

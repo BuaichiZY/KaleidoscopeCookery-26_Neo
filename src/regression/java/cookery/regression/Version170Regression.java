@@ -1,5 +1,13 @@
 package cookery.regression;
 
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import com.github.ysbbbbbb.kaleidoscopecookery.event.EntityJoinWorldEvent;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.ComposterBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.KitchenShelfBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.KitchenShelfBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.StockpotBlockEntity;
@@ -71,6 +79,64 @@ final class Version170Regression {
         var skewers = new ItemStack(ModItems.APPLE_SKEWER.get(), 2);
         check(pot.takeOutProduct(level, player, skewers) && pot.getSyrupUses() == 1 && skewers.getCount() == 1, "first syrup use");
         check(pot.takeOutProduct(level, player, skewers) && pot.getSyrupUses() == 0 && skewers.isEmpty() && pot.getStatus() == 0, "last syrup use resets pot");
+    }
+
+    static void verifyComposting(ServerLevel level) {
+        var pos = new BlockPos(2, 120, 13);
+        var seedLayers = 0.3F;
+        var produceLayers = 0.65F;
+        var caterpillarLayers = 1.0F;
+        for (var seed : List.of(ModItems.TOMATO_SEED, ModItems.CHILI_SEED, ModItems.LETTUCE_SEED,
+            ModItems.WILD_RICE_SEED, ModItems.RICE_SEED, ModItems.TEA_SEED, ModItems.FRESH_TEA_LEAVES, ModItems.DRIED_TEA_LEAVES)) {
+            verifyComposterInsertion(level, pos, seed.get(), seedLayers);
+        }
+        for (var produce : List.of(ModItems.TOMATO, ModItems.RED_CHILI, ModItems.GREEN_CHILI,
+            ModItems.LETTUCE, ModItems.RICE_PANICLE)) {
+            verifyComposterInsertion(level, pos, produce.get(), produceLayers);
+        }
+        verifyComposterInsertion(level, pos, ModItems.CATERPILLAR.get(), caterpillarLayers);
+
+        var empty = Blocks.COMPOSTER.defaultBlockState();
+        level.setBlock(pos, empty, 3);
+        var excluded = new ItemStack(ModItems.KITCHEN_SHELF.get());
+        var unchanged = ComposterBlock.insertItem(null, empty, level, excluded, pos);
+        check(unchanged.getValue(ComposterBlock.LEVEL) == 0 && excluded.getCount() == 1,
+            "composter rejects non-compostable shelf");
+    }
+
+    private static void verifyComposterInsertion(ServerLevel level, BlockPos pos, Item item,
+        float expected) {
+        var stack = new ItemStack(item, 2);
+        var data = item.builtInRegistryHolder().getData(net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.COMPOSTABLES);
+        check(data != null && data.chance() == expected && data.canVillagerCompost(),
+            item + " has the expected composting data");
+        var empty = Blocks.COMPOSTER.defaultBlockState();
+        level.setBlock(pos, empty, 3);
+        var filled = ComposterBlock.insertItem(null, empty, level, stack, pos);
+        check(stack.getCount() == 1 && filled.getValue(ComposterBlock.LEVEL) == 1
+            && level.getBlockState(pos).getValue(ComposterBlock.LEVEL) == 1,
+            item + " must be consumed and fill one layer in an empty composter");
+    }
+
+    static void verifyTemptationCompatibility(ServerLevel level) throws ReflectiveOperationException {
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:enderman"));
+        var enderman = (net.minecraft.world.entity.Mob) type.create(level, EntitySpawnReason.COMMAND);
+        check(enderman != null, "created a disposable test enderman");
+        int originalGoals = enderman.goalSelector.getAvailableGoals().size();
+        var event = new EntityJoinLevelEvent(enderman, level);
+
+        var attributes = LivingEntity.class.getDeclaredField("attributes");
+        attributes.setAccessible(true);
+        var originalAttributes = enderman.getAttributes();
+        // Simulate a modded Enderman type whose default attributes omit TEMPT_RANGE.
+        attributes.set(enderman, new AttributeMap(LivingEntity.createLivingAttributes().build()));
+        check(!enderman.getAttributes().hasAttribute(Attributes.TEMPT_RANGE), "simulated missing temptation range");
+        EntityJoinWorldEvent.onCatJoinWorld(event);
+        check(enderman.goalSelector.getAvailableGoals().size() == originalGoals, "missing range skips skewer temptation");
+
+        attributes.set(enderman, originalAttributes);
+        EntityJoinWorldEvent.onCatJoinWorld(event);
+        check(enderman.goalSelector.getAvailableGoals().size() == originalGoals + 1, "vanilla enderman keeps skewer temptation");
     }
 
     private static void check(boolean value, String description) {

@@ -176,6 +176,15 @@ public class TeapotBlockEntity extends BaseBlockEntity implements ITeapot {
          this.sendActionBarMessage(user, "tooltip.kaleidoscope_cookery.teapot.add_tea_fluid.state_incorrect", this.getStatusText());
          return false;
       } else {
+         if (itemStack.is(net.minecraft.world.item.Items.MILK_BUCKET)) {
+            if (!this.teaFluidId.equals(TeapotRecipeSerializer.EMPTY_TEA_FLUID)) return false;
+            if (!level.isClientSide()) {
+               exchangeMilkBucket(user, itemStack, net.minecraft.world.item.Items.BUCKET);
+               this.teaFluidId = com.github.ysbbbbbb.kaleidoscopecookery.init.ModSoupBases.MILK;
+               this.refresh();
+            }
+            return true;
+         }
          IFluidHandlerItem cap = FluidUtil.getFluidHandler(itemStack).orElse(null);
          if (cap == null) {
             return false;
@@ -207,6 +216,16 @@ public class TeapotBlockEntity extends BaseBlockEntity implements ITeapot {
    @Override
    public boolean removeTeaFluid(Level level, LivingEntity user, ItemStack itemStack) {
       if (this.status == 0 && !this.teaFluidId.equals(TeapotRecipeSerializer.EMPTY_TEA_FLUID) && this.input.isEmpty()) {
+         if (itemStack.is(net.minecraft.world.item.Items.BUCKET)
+             && this.teaFluidId.equals(com.github.ysbbbbbb.kaleidoscopecookery.init.ModSoupBases.MILK)) {
+            if (!level.isClientSide()) {
+               exchangeMilkBucket(user, itemStack, net.minecraft.world.item.Items.MILK_BUCKET);
+               this.teaFluidId = TeapotRecipeSerializer.EMPTY_TEA_FLUID;
+               this.currentTick = -1;
+               this.refresh();
+            }
+            return true;
+         }
          IFluidHandlerItem cap = FluidUtil.getFluidHandler(itemStack).orElse(null);
          if (cap == null) {
             return false;
@@ -230,6 +249,16 @@ public class TeapotBlockEntity extends BaseBlockEntity implements ITeapot {
       } else {
          this.sendActionBarMessage(user, "tooltip.kaleidoscope_cookery.teapot.take_tea_fluid.blocked");
          return false;
+      }
+   }
+
+   private static void exchangeMilkBucket(LivingEntity user, ItemStack stack, net.minecraft.world.item.Item replacement) {
+      if (user instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().instabuild) return;
+      stack.shrink(1);
+      if (stack.isEmpty()) {
+         user.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(replacement));
+      } else {
+         ItemUtils.getItemToLivingEntity(user, new ItemStack(replacement));
       }
    }
 
@@ -260,6 +289,19 @@ public class TeapotBlockEntity extends BaseBlockEntity implements ITeapot {
             itemStack.shrink(count);
             return true;
          } else {
+            // A valid tea ingredient with the wrong liquid produces Mystery Tea.
+            var wrongLiquidRecipe = com.github.ysbbbbbb.kaleidoscopecookery.util.RecipeLookup
+               .byType(serverLevel.recipeAccess(), ModRecipes.TEAPOT_RECIPE).stream()
+               .map(RecipeHolder::value)
+               .filter(recipe -> !recipe.teaFluid().equals(this.teaFluidId)
+                  && recipe.ingredient().test(itemStack) && itemStack.getCount() >= recipe.ingredientCount())
+               .min(java.util.Comparator.comparingInt(TeapotRecipe::ingredientCount));
+            if (wrongLiquidRecipe.isPresent()) {
+               this.input = itemStack.split(wrongLiquidRecipe.get().ingredientCount());
+               this.currentTick = 200;
+               this.refresh();
+               return true;
+            }
             this.sendActionBarMessage(user, "tooltip.kaleidoscope_cookery.teapot.add_ingredient.recipe_incorrect");
             return false;
          }

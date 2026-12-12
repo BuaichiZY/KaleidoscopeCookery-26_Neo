@@ -1,5 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopecookery.client.runtime;
 
+import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeColdCutHamSlicesModel;
+import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.render.RuntimeColdCutHamSlicesRenderer;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeMillstoneModel;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeScarecrowModel;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeTeapotModel;
@@ -38,6 +40,7 @@ public final class CoreBlockEntityRenderers {
 
    @SubscribeEvent
    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+      event.registerLayerDefinition(RuntimeColdCutHamSlicesModel.LAYER_LOCATION, RuntimeColdCutHamSlicesModel::createBodyLayer);
       event.registerLayerDefinition(RuntimeMillstoneModel.LAYER_LOCATION, RuntimeMillstoneModel::createBodyLayer);
       event.registerLayerDefinition(RuntimeScarecrowModel.LAYER_LOCATION, RuntimeScarecrowModel::createBodyLayer);
       event.registerLayerDefinition(RuntimeTeapotModel.LAYER_LOCATION, RuntimeTeapotModel::createBodyLayer);
@@ -50,6 +53,7 @@ public final class CoreBlockEntityRenderers {
 
    @SubscribeEvent
    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+      event.registerBlockEntityRenderer(ModBlocks.FOOD_BITE_THREE_BY_THREE_BE.get(), RuntimeColdCutHamSlicesRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.CHOPPING_BOARD_BE.get(), RuntimeChoppingBoardRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.MILLSTONE_BE.get(), RuntimeMillstoneRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.SHAWARMA_SPIT_BE.get(), RuntimeShawarmaSpitRenderer::new);
