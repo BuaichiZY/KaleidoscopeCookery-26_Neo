@@ -2,11 +2,9 @@ package com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.tooltip;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.inventory.tooltip.RecipeItemTooltip;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RecipeItem;
-import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.Quality;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -25,10 +23,6 @@ public final class RuntimeRecipeItemTooltip implements ClientTooltipComponent {
       this.recipeTypeText = Component.translatable(
          this.recipeRecord.flexRecipe() ? "jei.kaleidoscope_cookery.flex_recipe" : "jei.kaleidoscope_cookery.strict_recipe"
       );
-      Quality quality = tooltip.quality();
-      if (quality != null) {
-         this.recipeTypeText.append(CommonComponents.SPACE).append(quality.getTooltip());
-      }
       this.ingredientsText = Component.translatable("tooltip.kaleidoscope_cookery.recipe_item.ingredient");
       this.outputText = Component.translatable("tooltip.kaleidoscope_cookery.recipe_item.output");
    }

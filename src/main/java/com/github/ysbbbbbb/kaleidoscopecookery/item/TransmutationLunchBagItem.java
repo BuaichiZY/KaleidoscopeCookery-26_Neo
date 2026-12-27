@@ -150,20 +150,15 @@ public class TransmutationLunchBagItem extends Item {
    public InteractionResult use(Level level, Player player, InteractionHand hand) {
       ItemStack itemInHand = player.getItemInHand(hand);
       if (hasItems(itemInHand)) {
-         boolean hasFood = false;
          ItemStackHandler items = getItems(itemInHand);
+         boolean full = !player.getFoodData().needsFood();
 
          for (int i = 0; i < items.getSlots(); i++) {
             ItemStack stackInSlot = items.getStackInSlot(i);
-            if (!stackInSlot.isEmpty() && (stackInSlot.has(DataComponents.FOOD) || stackInSlot.is(Items.POTION))) {
-               hasFood = true;
-               break;
+            if (!stackInSlot.isEmpty() && (full ? stackInSlot.is(Items.POTION) : (stackInSlot.has(DataComponents.FOOD) || stackInSlot.is(Items.POTION)))) {
+               player.startUsingItem(hand);
+               return InteractionResult.CONSUME;
             }
-         }
-
-         if (hasFood) {
-            player.startUsingItem(hand);
-            return InteractionResult.CONSUME;
          }
       }
 
@@ -176,19 +171,44 @@ public class TransmutationLunchBagItem extends Item {
       }
       ItemStackHandler items = getItems(bag);
       boolean consumedAny = false;
-      for (int i = 0; i < items.getSlots(); i++) {
-         ItemStack stored = items.getStackInSlot(i);
-         if (stored.isEmpty()) continue;
-         if (stored.has(DataComponents.FOOD)) {
-            while (!items.getStackInSlot(i).isEmpty() && entity instanceof Player player
-               && player.getFoodData().getFoodLevel() < 20) {
-               consumeOne(items.extractItem(i, 1, false), level, entity);
-               consumedAny = true;
+      if (entity instanceof Player player) {
+         if (!player.getFoodData().needsFood()) {
+            for (int i = 0; i < items.getSlots(); i++) {
+               ItemStack stored = items.getStackInSlot(i);
+               if (stored.is(Items.POTION)) {
+                  consumeOne(items.extractItem(i, 1, false), level, entity);
+                  consumedAny = true;
+                  break;
+               }
             }
-         } else if (stored.is(Items.POTION)) {
-            while (!items.getStackInSlot(i).isEmpty()) {
+         } else {
+            for (int i = 0; i < items.getSlots(); i++) {
+               ItemStack stored = items.getStackInSlot(i);
+               if (stored.isEmpty()) continue;
+               if (stored.has(DataComponents.FOOD)) {
+                  while (!items.getStackInSlot(i).isEmpty() && player.getFoodData().needsFood()) {
+                     consumeOne(items.extractItem(i, 1, false), level, entity);
+                     consumedAny = true;
+                  }
+                  if (!player.getFoodData().needsFood()) {
+                     break;
+                  }
+               } else if (stored.is(Items.POTION)) {
+                  consumeOne(items.extractItem(i, 1, false), level, entity);
+                  consumedAny = true;
+                  if (!player.getFoodData().needsFood()) {
+                     break;
+                  }
+               }
+            }
+         }
+      } else {
+         for (int i = 0; i < items.getSlots(); i++) {
+            ItemStack stored = items.getStackInSlot(i);
+            if (stored.is(Items.POTION)) {
                consumeOne(items.extractItem(i, 1, false), level, entity);
                consumedAny = true;
+               break;
             }
          }
       }

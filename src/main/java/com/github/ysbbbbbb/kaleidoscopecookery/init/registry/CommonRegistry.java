@@ -90,6 +90,9 @@ public class CommonRegistry {
       DispenserBlock.registerBehavior((ItemLike)ModItems.OIL_POT.get(), new OilPotDispenseBehavior());
       DispenserBlock.registerBehavior((ItemLike)ModItems.BAMBOO_TRAY.get(), new BambooTrayDispenseBehavior());
       DispenserBlock.registerBehavior((ItemLike)ModItems.TEAPOT.get(), new TeapotDispenseBehavior());
+      DispenserBlock.registerBehavior((ItemLike)ModItems.FRUIT_BASKET.get(), new com.github.ysbbbbbb.kaleidoscopecookery.block.dispenser.FruitBasketDispenseBehavior());
       com.github.ysbbbbbb.kaleidoscopecookery.block.dispenser.ChoppingBoardDispenseBehavior.register();
+      com.github.ysbbbbbb.kaleidoscopecookery.block.dispenser.StockpotDispenseBehavior.register();
+      com.github.ysbbbbbb.kaleidoscopecookery.block.dispenser.PotDispenseBehavior.register();
    }
 }

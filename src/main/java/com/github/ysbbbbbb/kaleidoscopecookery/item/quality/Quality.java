@@ -14,10 +14,10 @@ import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import org.jetbrains.annotations.NotNull;
 
 public enum Quality implements StringRepresentable {
-   SUPERB(0, "superb", ChatFormatting.GOLD, 0.95, 1.2),
-   EXCELLENT(1, "excellent", ChatFormatting.GREEN, 0.82, 0.9),
-   STANDARD(2, "standard", ChatFormatting.WHITE, 0.55, 0.6),
-   POOR(3, "poor", ChatFormatting.DARK_GRAY, 0.0, 0.3);
+   SUPERB(0, "superb", ChatFormatting.GOLD, 0.95, 3),
+   EXCELLENT(1, "excellent", ChatFormatting.GREEN, 0.82, 2),
+   STANDARD(2, "standard", ChatFormatting.WHITE, 0.55, 1),
+   POOR(3, "poor", ChatFormatting.DARK_GRAY, 0.0, 1);
 
    public static final IntFunction<Quality> BY_ID = ByIdMap.continuous(Quality::getId, values(), OutOfBoundsStrategy.ZERO);
    public static final Codec<Quality> CODEC = StringRepresentable.fromEnum(Quality::values);
@@ -26,14 +26,14 @@ public enum Quality implements StringRepresentable {
    private final String name;
    private final ChatFormatting color;
    private final double score;
-   private final double ratio;
+   private final int outputMultiplier;
 
-   private Quality(int id, String name, ChatFormatting color, double score, double ratio) {
+   private Quality(int id, String name, ChatFormatting color, double score, int outputMultiplier) {
       this.id = id;
       this.name = name;
       this.color = color;
       this.score = score;
-      this.ratio = ratio;
+      this.outputMultiplier = outputMultiplier;
    }
 
    public int getId() {
@@ -53,8 +53,8 @@ public enum Quality implements StringRepresentable {
       return this.score;
    }
 
-   public double getRatio() {
-      return this.ratio;
+   public int getOutputMultiplier() {
+      return this.outputMultiplier;
    }
 
    public MutableComponent getTooltip() {

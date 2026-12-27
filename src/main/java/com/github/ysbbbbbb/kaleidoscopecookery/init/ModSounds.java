@@ -17,6 +17,9 @@ public class ModSounds {
    public static final DeferredHolder<SoundEvent, SoundEvent> TRASH_CAN = registerSound("block.trash_can");
    public static final DeferredHolder<SoundEvent, SoundEvent> ENTITY_FART = registerSound("entity.fart");
    public static final DeferredHolder<SoundEvent, SoundEvent> ITEM_DOUGH_TRANSFORM = registerSound("item.dough_transform");
+   public static final DeferredHolder<SoundEvent, SoundEvent> ITEM_RECIPE_BINDER_OPEN = registerSound("item.recipe_binder.open");
+   public static final DeferredHolder<SoundEvent, SoundEvent> ITEM_RECIPE_BINDER_FLIP = registerSound("item.recipe_binder.flip");
+   public static final DeferredHolder<SoundEvent, SoundEvent> ITEM_RECIPE_BINDER_CLOSE = registerSound("item.recipe_binder.close");
 
    private static DeferredHolder<SoundEvent, SoundEvent> registerSound(String name) {
       return SOUND_EVENTS.register(name, () -> SoundEvent.createFixedRangeEvent(Identifier.fromNamespaceAndPath("kaleidoscope_cookery", name), 16.0F));

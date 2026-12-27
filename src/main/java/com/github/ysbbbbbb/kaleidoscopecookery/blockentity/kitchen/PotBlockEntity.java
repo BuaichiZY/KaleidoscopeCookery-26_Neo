@@ -5,6 +5,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.advancements.critereon.ModEventTrigger;
 import com.github.ysbbbbbb.kaleidoscopecookery.api.blockentity.IPot;
+import com.github.ysbbbbbb.kaleidoscopecookery.api.event.PotShovelHitEvent;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.PotBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.BaseBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.compat.tetra.TetraCompat;
@@ -19,6 +20,8 @@ import com.github.ysbbbbbb.kaleidoscopecookery.init.ModRecipes;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.ModTrigger;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.registry.FoodBiteRegistry;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.tag.TagMod;
+import com.github.ysbbbbbb.kaleidoscopecookery.inventory.itemhandler.LegacyItemResourceHandler;
+import com.github.ysbbbbbb.kaleidoscopecookery.inventory.itemhandler.PotInputHandler;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.KitchenShovelItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.OilPotItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.Quality;
@@ -58,6 +61,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jetbrains.annotations.Nullable;
 
 public class PotBlockEntity extends BaseBlockEntity implements IPot {
    private static final int PUT_INGREDIENT_TIME = 1200;
@@ -70,6 +78,7 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
    private static final String CURRENT_TICK = "CurrentTick";
    private static final String STIR_FRY_COUNT = "StirFryCount";
    private static final String SEED = "Seed";
+   private static final String QUALITY = "Quality";
    public long seed;
    public PotBlockEntity.StirFryAnimationData animationData = new PotBlockEntity.StirFryAnimationData();
    private NonNullList<ItemStack> inputs = NonNullList.withSize(9, ItemStack.EMPTY);
@@ -78,6 +87,9 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
    private int status = 0;
    private int currentTick = 0;
    private int stirFryCount = 0;
+   private @Nullable Quality quality = null;
+   private @Nullable IItemHandler inputHandler;
+   private @Nullable ResourceHandler<ItemResource> inputResourceHandler;
 
    public PotBlockEntity(BlockPos pPos, BlockState pBlockState) {
       super(ModBlocks.POT_BE.get(), pPos, pBlockState);
@@ -188,6 +200,7 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
          if (this.stirFryCount > 0) {
             this.result = FoodBiteRegistry.getItem(FoodBiteRegistry.SUSPICIOUS_STIR_FRY).getDefaultInstance();
             this.carrier = Ingredient.of(new ItemLike[]{Items.BOWL});
+            this.quality = null;
          }
 
          this.currentTick = 800;
@@ -257,27 +270,179 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       }
    }
 
-   private void placeOil(Level level, LivingEntity user, RandomSource random) {
+   private void placeOil(Level level, @Nullable LivingEntity user, RandomSource random) {
       this.currentTick = 1200;
       BlockState state = level.getBlockState(this.worldPosition);
       level.setBlockAndUpdate(this.worldPosition, (BlockState)((BlockState)state.setValue(PotBlock.HAS_OIL, true)).setValue(PotBlock.SHOW_OIL, true));
       level.playSound(user, this.worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, (random.nextFloat() - random.nextFloat()) * 0.8F);
 
-      for (int i = 0; i < 10; i++) {
-         level.addParticle(
-            ParticleTypes.SMOKE,
-            this.worldPosition.getX() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
-            this.worldPosition.getY() + 0.25 + random.nextDouble() / 3.0,
-            this.worldPosition.getZ() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
-            0.0,
-            0.05,
-            0.0
-         );
+      if (level instanceof ServerLevel serverLevel) {
+         for (int i = 0; i < 10; i++) {
+            serverLevel.sendParticles(
+               ParticleTypes.SMOKE,
+               this.worldPosition.getX() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
+               this.worldPosition.getY() + 0.25 + random.nextDouble() / 3.0,
+               this.worldPosition.getZ() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
+               1, 0.0, 0.05, 0.0, 0.0
+            );
+         }
       }
+   }
+
+   public boolean hasOil() {
+      if (this.level == null) {
+         return false;
+      }
+      BlockState state = this.level.getBlockState(this.worldPosition);
+      return state.hasProperty(PotBlock.HAS_OIL) && state.getValue(PotBlock.HAS_OIL);
+   }
+
+   public boolean canInsertOil(ItemStack stack) {
+      if (this.level == null || stack.isEmpty() || this.hasOil()) {
+         return false;
+      }
+      return this.hasHeatSource(this.level) && stack.is(TagMod.OIL);
+   }
+
+   public boolean insertOilByAutomation(Level level) {
+      if (this.hasOil() || !this.hasHeatSource(level)) {
+         return false;
+      }
+      this.placeOil(level, null, level.getRandom());
+      return true;
+   }
+
+   public boolean canInsertIngredient(ItemStack stack) {
+      if (!this.hasOil() || this.status != 0 || stack.isEmpty()) {
+         return false;
+      }
+      if (stack.is(TagMod.OIL) || stack.is(TagMod.INGREDIENT_BLOCKLIST)) {
+         return false;
+      }
+      return !TetraCompat.isModularItem(stack);
+   }
+
+   public void insertIngredient(int slot, ItemStack stack) {
+      if (this.level == null || !this.canInsertIngredient(stack)) {
+         return;
+      }
+      if (slot < 0 || slot >= this.inputs.size() || !this.inputs.get(slot).isEmpty()) {
+         return;
+      }
+      this.inputs.set(slot, stack.copyWithCount(1));
+      Item containerItem = ItemUtils.getContainerItem(stack);
+      if (containerItem != Items.AIR) {
+         Block.popResource(this.level, this.worldPosition.above(), containerItem.getDefaultInstance());
+      }
+      this.refresh();
+   }
+
+   public boolean absorbIngredient(Level level, ItemStack stack) {
+      if (this.canInsertOil(stack)) {
+         stack.shrink(1);
+         this.insertOilByAutomation(level);
+         return true;
+      }
+      if (!this.canInsertIngredient(stack)) {
+         return false;
+      }
+
+      boolean absorbed = false;
+      for (int i = 0; i < this.inputs.size() && !stack.isEmpty(); i++) {
+         if (!this.inputs.get(i).isEmpty()) {
+            continue;
+         }
+         Item containerItem = ItemUtils.getContainerItem(stack);
+         this.inputs.set(i, stack.split(1));
+         if (containerItem != Items.AIR) {
+            Block.popResource(level, this.worldPosition.above(), containerItem.getDefaultInstance());
+         }
+         absorbed = true;
+      }
+
+      if (absorbed) {
+         level.playSound(null, this.worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.2F,
+            ((level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
+         this.refresh();
+      }
+      return absorbed;
+   }
+
+   public boolean stirFryByRedstone(Level level) {
+      if (!this.hasOil() || !this.hasHeatSource(level)) {
+         return false;
+      }
+
+      RandomSource random = level.getRandom();
+      if (!level.isClientSide()) {
+         this.seed = System.currentTimeMillis();
+      }
+      if (level instanceof ServerLevel serverLevel) {
+         serverLevel.sendParticles((SimpleParticleType)ModParticles.COOKING.get(),
+            this.worldPosition.getX() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
+            this.worldPosition.getY() + 0.1 + random.nextDouble() / 3.0,
+            this.worldPosition.getZ() + 0.5 + random.nextDouble() / 3.0 * (random.nextBoolean() ? 1 : -1),
+            1, 0.0, 0.0, 0.0, 0.05);
+      }
+      level.playSound(null, this.worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
+         1.0F + (random.nextFloat() - random.nextFloat()) * 0.8F);
+
+      if (this.status == 0 && !this.isEmpty()) {
+         this.startCooking(level);
+      }
+      if (this.status == 1 && this.stirFryCount > 0) {
+         this.stirFryCount--;
+      }
+      this.refresh();
+      return true;
+   }
+
+   public ItemStack takeOutProductByDispenser(Level level, ItemStack stack) {
+      if (this.status != 2 && this.status != 3) {
+         return ItemStack.EMPTY;
+      }
+      boolean isFinished = this.status == 2;
+
+      if (ModRecipes.isEmptyIngredient(this.carrier)) {
+         if (!stack.is(TagMod.KITCHEN_SHOVEL)) {
+            return ItemStack.EMPTY;
+         }
+         if (isFinished && this.result.isEmpty()) {
+            return ItemStack.EMPTY;
+         }
+         ItemStack out = isFinished ? this.result.copy() : FoodBiteRegistry.getItem(FoodBiteRegistry.DARK_CUISINE).getDefaultInstance();
+         this.reset();
+         return out;
+      }
+
+      if (!this.carrier.test(stack)) {
+         return ItemStack.EMPTY;
+      }
+      if (isFinished && this.result.isEmpty()) {
+         return ItemStack.EMPTY;
+      }
+      stack.shrink(1);
+      if (isFinished) {
+         ItemStack out = this.result.split(1);
+         if (this.result.isEmpty()) {
+            this.reset();
+         } else {
+            this.refresh();
+         }
+         return out;
+      }
+      ItemStack out = FoodBiteRegistry.getItem(FoodBiteRegistry.DARK_CUISINE).getDefaultInstance();
+      this.reset();
+      return out;
    }
 
    @Override
    public void onShovelHit(Level level, LivingEntity user, ItemStack shovel) {
+      PotShovelHitEvent.Pre preEvent = new PotShovelHitEvent.Pre(level, user, shovel, this);
+      if (NeoForge.EVENT_BUS.post(preEvent).isCanceled()) {
+         return;
+      }
+
       if (!level.isClientSide()) {
          this.seed = System.currentTimeMillis();
          this.refresh();
@@ -307,6 +472,8 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
          this.stirFryCount--;
          ((ModEventTrigger)ModTrigger.EVENT.get()).trigger(user, "stir_fry_in_pot");
       }
+
+      NeoForge.EVENT_BUS.post(new PotShovelHitEvent.Post(level, user, shovel, this));
    }
 
    private void startCooking(Level level) {
@@ -335,6 +502,7 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       this.result = value.assemble(input);
       this.currentTick = value.time();
       this.stirFryCount = value.stirFryCount();
+      this.quality = null;
       this.status = 1;
       this.refresh();
    }
@@ -345,9 +513,12 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       this.result = value.assemble(input);
       this.currentTick = value.time();
       this.stirFryCount = value.stirFryCount();
+      this.quality = null;
       if (level instanceof ServerLevel serverLevel) {
          Quality quality = QualityEvaluator.evaluate(this.inputs, value.ingredients(), recipe.id().identifier(), serverLevel.getSeed());
-         QualityUtils.setQuality(this.result, quality);
+         int count = Math.min(this.result.getCount() * quality.getOutputMultiplier(), this.result.getMaxStackSize());
+         this.result.setCount(count);
+         this.quality = quality;
       }
 
       this.status = 1;
@@ -359,6 +530,7 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       this.result = FoodBiteRegistry.getItem(FoodBiteRegistry.SUSPICIOUS_STIR_FRY).getDefaultInstance();
       this.currentTick = 200;
       this.stirFryCount = 0;
+      this.quality = null;
       this.status = 1;
       this.refresh();
    }
@@ -367,12 +539,18 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
    public boolean takeOutProduct(Level level, LivingEntity user, ItemStack stack) {
       if (this.status != 2 && this.status != 3) {
          return false;
-      } else {
-         ItemStack finallyResult = this.status == 2 ? this.result : FoodBiteRegistry.getItem(FoodBiteRegistry.DARK_CUISINE).getDefaultInstance();
-         return !ModRecipes.isEmptyIngredient(this.carrier)
-            ? this.takeOutWithCarrier(level, user, stack, finallyResult)
-            : this.takeOutWithoutCarrier(level, user, stack, finallyResult);
       }
+      boolean isFinished = this.status == 2;
+      ItemStack finallyResult = isFinished ? this.result : FoodBiteRegistry.getItem(FoodBiteRegistry.DARK_CUISINE).getDefaultInstance();
+      Quality finishedQuality = isFinished ? this.quality : null;
+      int resultCount = finallyResult.getCount();
+      boolean taken = !ModRecipes.isEmptyIngredient(this.carrier)
+         ? this.takeOutWithCarrier(level, user, stack, finallyResult)
+         : this.takeOutWithoutCarrier(level, user, stack, finallyResult);
+      if (taken && finishedQuality != null) {
+         QualityUtils.sendFlexResultTip(user, finishedQuality, resultCount);
+      }
+      return taken;
    }
 
    private boolean takeOutWithoutCarrier(Level level, LivingEntity user, ItemStack stack, ItemStack finallyResult) {
@@ -533,6 +711,7 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       this.status = 0;
       this.currentTick = 0;
       this.stirFryCount = 0;
+      this.quality = null;
       this.setChanged();
       if (this.level != null) {
          BlockState state = this.level.getBlockState(this.worldPosition);
@@ -543,12 +722,17 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
    protected void saveAdditional(ValueOutput tag) {
       super.saveAdditional(tag);
       ContainerHelper.saveAllItems(tag.child("Inputs"), this.inputs);
-      tag.store("Carrier", Ingredient.CODEC, this.carrier);
+      if (!ModRecipes.isEmptyIngredient(this.carrier)) {
+         tag.store("Carrier", Ingredient.CODEC, this.carrier);
+      }
       tag.store("Result", ItemStack.OPTIONAL_CODEC, this.result);
       tag.putInt("Status", this.status);
       tag.putInt("CurrentTick", this.currentTick);
       tag.putInt("StirFryCount", this.stirFryCount);
       tag.putLong("Seed", this.seed);
+      if (this.quality != null) {
+         tag.putInt(QUALITY, this.quality.getId());
+      }
    }
 
    protected void loadAdditional(ValueInput tag) {
@@ -560,6 +744,8 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
 
       if (tag.keySet().contains("Carrier")) {
          this.carrier = tag.read("Carrier", Ingredient.CODEC).orElse(com.github.ysbbbbbb.kaleidoscopecookery.init.ModRecipes.EMPTY_INGREDIENT);
+      } else {
+         this.carrier = com.github.ysbbbbbb.kaleidoscopecookery.init.ModRecipes.EMPTY_INGREDIENT;
       }
 
       if (tag.keySet().contains("Result")) {
@@ -570,10 +756,44 @@ public class PotBlockEntity extends BaseBlockEntity implements IPot {
       this.currentTick = tag.getIntOr("CurrentTick", 0);
       this.stirFryCount = tag.getIntOr("StirFryCount", 0);
       this.seed = tag.getLongOr("Seed", 0L);
+      if (tag.keySet().contains(QUALITY)) {
+         this.quality = Quality.BY_ID.apply(tag.getIntOr(QUALITY, Quality.STANDARD.getId()));
+      } else {
+         this.quality = null;
+      }
    }
 
    public List<ItemStack> getInputs() {
       return this.inputs;
+   }
+
+   public int countIngredients() {
+      int count = 0;
+      for (ItemStack input : this.inputs) {
+         if (!input.isEmpty()) {
+            count++;
+         }
+      }
+      return count;
+   }
+
+   public IItemHandler getInputHandler() {
+      if (this.inputHandler == null) {
+         this.inputHandler = new PotInputHandler(this);
+      }
+      return this.inputHandler;
+   }
+
+   public ResourceHandler<ItemResource> getInputResourceHandler() {
+      if (this.inputResourceHandler == null) {
+         this.inputResourceHandler = new LegacyItemResourceHandler(this.getInputHandler(), (slot, stack) -> {
+            if (slot >= 0 && slot < this.inputs.size()) {
+               this.inputs.set(slot, stack);
+               this.refresh();
+            }
+         });
+      }
+      return this.inputResourceHandler;
    }
 
    public SimpleInput getContainer() {
