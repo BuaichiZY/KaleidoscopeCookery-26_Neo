@@ -1,6 +1,7 @@
 package com.github.ysbbbbbb.kaleidoscopecookery.crafting.soupbase;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.api.recipe.soupbase.ISoupBase;
+import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -52,9 +53,9 @@ public class FluidSoupBase implements ISoupBase {
    }
 
    @Override
-   public ItemStack getReturnContainer(Level level, LivingEntity user, ItemStack soupBase) {
+   public ItemStack getReturnContainer(Level level, @Nullable LivingEntity user, ItemStack soupBase) {
       SoundEvent sound = this.fluid.getFluidType().getSound(user, SoundActions.BUCKET_EMPTY);
-      if (sound != null) {
+      if (sound != null && user != null) {
          Vec3 position = user.position();
          level.playSound(null, position.x(), position.y() + 0.5, position.z(), sound, SoundSource.BLOCKS, 1.0F, 1.0F);
       }
@@ -68,9 +69,9 @@ public class FluidSoupBase implements ISoupBase {
    }
 
    @Override
-   public ItemStack getReturnSoupBase(Level level, LivingEntity user, ItemStack container) {
+   public ItemStack getReturnSoupBase(Level level, @Nullable LivingEntity user, ItemStack container) {
       SoundEvent sound = this.fluid.getFluidType().getSound(user, SoundActions.BUCKET_FILL);
-      if (sound != null) {
+      if (sound != null && user != null) {
          Vec3 position = user.position();
          level.playSound(null, position.x(), position.y() + 0.5, position.z(), sound, SoundSource.BLOCKS, 1.0F, 1.0F);
       }

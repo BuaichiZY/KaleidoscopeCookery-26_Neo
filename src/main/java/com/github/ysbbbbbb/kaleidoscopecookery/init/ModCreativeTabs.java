@@ -44,6 +44,7 @@ public class ModCreativeTabs {
             output.accept(OilPotItem.getFullOilPot());
             output.accept((ItemLike)ModItems.OIL.get());
             output.accept((ItemLike)ModItems.RECIPE_ITEM.get());
+            output.accept((ItemLike)ModItems.RECIPE_BINDER.get());
             output.accept((ItemLike)ModItems.TEA_BANNER.get());
             output.accept((ItemLike)ModItems.TRANSMUTATION_LUNCH_BAG.get());
             output.accept((ItemLike)ModItems.FLOUR.get());
@@ -107,6 +108,7 @@ public class ModCreativeTabs {
             output.accept((ItemLike)ModItems.LONG_BENCH.get());
             output.accept((ItemLike)ModItems.EIGHT_IMMORTALS_TABLE.get());
             output.accept((ItemLike)ModItems.RED_LANTERN.get());
+            output.accept((ItemLike)ModItems.RED_LANTERN_STRING.get());
          })
          .build()
    );
@@ -190,6 +192,7 @@ public class ModCreativeTabs {
             FoodBiteRegistry.FOOD_DATA_MAP.keySet().forEach(foodName -> {
                if (foodName.equals(FoodBiteRegistry.DOUGH_DROP_SOUP)) {
                   output.accept((ItemLike)ModItems.COLD_CUT_HAM_SLICES.get());
+                  output.accept((ItemLike)ModItems.HERCULES_HAM_BAT.get());
                }
 
                Item foodItem = (Item)BuiltInRegistries.ITEM.getValue(foodName);

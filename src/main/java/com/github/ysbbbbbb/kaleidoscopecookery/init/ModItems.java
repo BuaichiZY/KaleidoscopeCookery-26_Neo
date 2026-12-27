@@ -12,13 +12,16 @@ import com.github.ysbbbbbb.kaleidoscopecookery.item.EmptyCupItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.FlourItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.FoodWithEffectsItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.FruitBasketItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.HerculesHamBatItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.KitchenKnifeItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.KitchenShovelItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.LiftBlockItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.OilItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.OilPotItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RawDoughItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.RecipeBinderItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RecipeItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.RedLanternStringItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RiceItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.ScarecrowItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.SickleItem;
@@ -83,6 +86,7 @@ public final class ModItems {
    public static DeferredItem<Item> FRUIT_BASKET = registerItem("fruit_basket", FruitBasketItem::new);
    public static DeferredItem<Item> SCARECROW = registerItem("scarecrow", ScarecrowItem::new);
    public static DeferredItem<Item> RECIPE_ITEM = registerItem("recipe_item", RecipeItem::new);
+   public static DeferredItem<Item> RECIPE_BINDER = registerItem("recipe_binder", RecipeBinderItem::new);
    public static DeferredItem<Item> TEA_BANNER = registerItem("tea_banner", TeaBannerItem::new);
    public static DeferredItem<Item> TRANSMUTATION_LUNCH_BAG = registerItem("transmutation_lunch_bag", TransmutationLunchBagItem::new);
    public static DeferredItem<Item> IRON_KITCHEN_KNIFE = registerItem("iron_kitchen_knife", () -> new KitchenKnifeItem(ToolMaterial.IRON));
@@ -183,6 +187,7 @@ public final class ModItems {
    public static DeferredItem<Item> TABLE_WARPED = registerItem("table_warped", () -> new BlockItem((Block)ModBlocks.TABLE_WARPED.get(), ModRegistrationProperties.blockItemProperties()));
    public static DeferredItem<Item> LONG_BENCH = registerItem("long_bench", () -> new BlockItem((Block)ModBlocks.LONG_BENCH.get(), ModRegistrationProperties.blockItemProperties()));
    public static DeferredItem<Item> RED_LANTERN = registerItem("red_lantern", () -> new BlockItem((Block)ModBlocks.RED_LANTERN.get(), ModRegistrationProperties.blockItemProperties()));
+   public static DeferredItem<Item> RED_LANTERN_STRING = registerItem("red_lantern_string", RedLanternStringItem::new);
    public static DeferredItem<Item> EIGHT_IMMORTALS_TABLE = registerItem("eight_immortals_table", () -> new BlockItem((Block)ModBlocks.EIGHT_IMMORTALS_TABLE.get(), ModRegistrationProperties.blockItemProperties()));
    public static DeferredItem<Item> TOMATO = registerItem("tomato", () -> new Item(ModRegistrationProperties.itemProperties().food(ModFoods.TOMATO, ModFoods.consumableFor(ModFoods.TOMATO))));
    public static DeferredItem<Item> RED_CHILI = registerItem("red_chili", () -> new ChiliItem(2));
@@ -298,6 +303,9 @@ public final class ModItems {
    public static DeferredItem<Item> COOKED_MEATBALL = registerItem("cooked_meatball", () -> new Item(ModRegistrationProperties.itemProperties().food(ModFoods.COOKED_MEATBALL, ModFoods.consumableFor(ModFoods.COOKED_MEATBALL))));
    public static DeferredItem<Item> COLD_CUT_HAM_SLICES = registerItem(
       "cold_cut_ham_slices", () -> new LiftBlockItem((Block)ModBlocks.COLD_CUT_HAM_SLICES.get(), "cold_cut_ham_slices")
+   );
+   public static DeferredItem<Item> HERCULES_HAM_BAT = registerItem(
+      "hercules_ham_bat", () -> new HerculesHamBatItem((Block)ModBlocks.HERCULES_HAM_BAT.get(), "hercules_ham_bat")
    );
 
    private static <I extends Item> DeferredItem<I> registerItem(String name, Supplier<? extends I> factory) {

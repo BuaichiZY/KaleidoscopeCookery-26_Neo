@@ -1,7 +1,9 @@
 package com.github.ysbbbbbb.kaleidoscopecookery.client.runtime;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeColdCutHamSlicesModel;
+import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeRedLanternModel;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.render.RuntimeColdCutHamSlicesRenderer;
+import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.render.RuntimeRedLanternStringAnchorRenderer;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeMillstoneModel;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeScarecrowModel;
 import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.model.RuntimeTeapotModel;
@@ -49,11 +51,13 @@ public final class CoreBlockEntityRenderers {
       event.registerLayerDefinition(RuntimeTeaBannerModels.Normal.LAYER, RuntimeTeaBannerModels.Normal::createLayer);
       event.registerLayerDefinition(RuntimeTeaBannerModels.Wall.LAYER, RuntimeTeaBannerModels.Wall::createLayer);
       event.registerLayerDefinition(RuntimeTeaBannerModels.Pattern.LAYER, RuntimeTeaBannerModels.Pattern::createLayer);
+      event.registerLayerDefinition(RuntimeRedLanternModel.LAYER_LOCATION, RuntimeRedLanternModel::createBodyLayer);
    }
 
    @SubscribeEvent
    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-      event.registerBlockEntityRenderer(ModBlocks.FOOD_BITE_THREE_BY_THREE_BE.get(), RuntimeColdCutHamSlicesRenderer::new);
+      event.registerBlockEntityRenderer(ModBlocks.COLD_CUT_HAM_SLICES_BE.get(), RuntimeColdCutHamSlicesRenderer::new);
+      event.registerBlockEntityRenderer(ModBlocks.RED_LANTERN_STRING_ANCHOR_BE.get(), RuntimeRedLanternStringAnchorRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.CHOPPING_BOARD_BE.get(), RuntimeChoppingBoardRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.MILLSTONE_BE.get(), RuntimeMillstoneRenderer::new);
       event.registerBlockEntityRenderer(ModBlocks.SHAWARMA_SPIT_BE.get(), RuntimeShawarmaSpitRenderer::new);

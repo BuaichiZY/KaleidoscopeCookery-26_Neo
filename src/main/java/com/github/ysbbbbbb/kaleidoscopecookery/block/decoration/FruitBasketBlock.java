@@ -14,7 +14,10 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +44,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -48,6 +52,7 @@ import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 public class FruitBasketBlock extends HorizontalDirectionalBlock implements EntityBlock, SimpleWaterloggedBlock {
@@ -61,7 +66,11 @@ public class FruitBasketBlock extends HorizontalDirectionalBlock implements Enti
    );
 
    public FruitBasketBlock() {
-      super(ModRegistrationProperties.blockProperties().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.BAMBOO));
+      super(ModRegistrationProperties.blockProperties()
+         .mapColor(MapColor.WOOD)
+         .instrument(NoteBlockInstrument.BASS)
+         .sound(SoundType.BAMBOO)
+         .pushReaction(PushReaction.DESTROY));
       this.registerDefaultState(
          (BlockState)((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.SOUTH)).setValue(WATERLOGGED, false)
       );
@@ -84,24 +93,52 @@ public class FruitBasketBlock extends HorizontalDirectionalBlock implements Enti
    public InteractionResult useItemOn(
       ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
    ) {
-      if (hand == InteractionHand.OFF_HAND) {
+      if (hand == InteractionHand.OFF_HAND || player.isSecondaryUseActive()) {
          return InteractionResult.TRY_WITH_EMPTY_HAND;
-      } else {
-         if (level.getBlockEntity(pos) instanceof FruitBasketBlockEntity fruitBasket) {
-            if (player.isSecondaryUseActive()) {
-               fruitBasket.takeOut(player);
-               return InteractionResult.SUCCESS;
-            }
-
-            ItemStack mainHandItem = player.getMainHandItem();
-            if (!mainHandItem.isEmpty() && !mainHandItem.is((Item)ModItems.TRANSMUTATION_LUNCH_BAG.get())) {
-               fruitBasket.putOn(mainHandItem);
-               return InteractionResult.SUCCESS;
-            }
-         }
-
-         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
       }
+      if (level.getBlockEntity(pos) instanceof FruitBasketBlockEntity fruitBasket) {
+         ItemStack mainHandItem = player.getMainHandItem();
+         if (mainHandItem.isEmpty()) {
+            return fruitBasket.takeOut(player) ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
+         }
+         if (fruitBasket.putOn(mainHandItem)) {
+            return InteractionResult.SUCCESS;
+         }
+      }
+      return InteractionResult.TRY_WITH_EMPTY_HAND;
+   }
+
+   @Override
+   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                               InsideBlockEffectApplier applier, boolean flag) {
+      if (level.isClientSide() || !(entity instanceof ItemEntity itemEntity) || itemEntity.isRemoved()) {
+         return;
+      }
+      ItemStack stack = itemEntity.getItem();
+      if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof FruitBasketBlockEntity fruitBasket)) {
+         return;
+      }
+      ItemStack copy = stack.copy();
+      if (fruitBasket.putOn(copy)) {
+         if (copy.isEmpty()) {
+            itemEntity.discard();
+         } else {
+            itemEntity.setItem(copy);
+         }
+      }
+   }
+
+   @Override
+   protected boolean hasAnalogOutputSignal(BlockState state) {
+      return true;
+   }
+
+   @Override
+   protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+      if (level.getBlockEntity(pos) instanceof FruitBasketBlockEntity fruitBasket) {
+         return ItemHandlerHelper.calcRedstoneFromInventory(fruitBasket.getItems());
+      }
+      return 0;
    }
 
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {

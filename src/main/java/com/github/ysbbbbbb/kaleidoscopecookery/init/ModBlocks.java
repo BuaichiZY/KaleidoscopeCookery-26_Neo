@@ -15,9 +15,11 @@ import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.TableBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.EightImmortalsTableBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.LongBenchBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.RedLanternBlock;
+import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.RedLanternStringAnchorBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.TeaBannerBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.drink.ClayPotMilkTeaBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.drink.EmptyCupBlock;
+import com.github.ysbbbbbb.kaleidoscopecookery.block.food.ColdCutHamSlicesBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.food.FoodBiteThreeByThreeBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.ChoppingBoardBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.EnamelBasinBlock;
@@ -41,9 +43,10 @@ import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.ChairBlock
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.FruitBasketBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.OilPotBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.RecipeBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.RedLanternStringAnchorBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.TableBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.decoration.TeaBannerBlockEntity;
-import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.food.FoodBiteThreeByThreeBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.food.ColdCutHamSlicesBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.ChoppingBoardBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.KitchenwareRacksBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.MillstoneBlockEntity;
@@ -131,6 +134,7 @@ public class ModBlocks {
    public static DeferredBlock<Block> TABLE_WARPED = registerBlock("table_warped", TableBlock::new);
    public static DeferredBlock<Block> LONG_BENCH = registerBlock("long_bench", LongBenchBlock::new);
    public static DeferredBlock<Block> RED_LANTERN = registerBlock("red_lantern", RedLanternBlock::new);
+   public static DeferredBlock<Block> RED_LANTERN_STRING_ANCHOR = registerBlock("red_lantern_string_anchor", RedLanternStringAnchorBlock::new);
    public static DeferredBlock<Block> EIGHT_IMMORTALS_TABLE = registerBlock("eight_immortals_table", EightImmortalsTableBlock::new);
    public static final DeferredBlock<Block> KITCHEN_SHELF = registerBlock("kitchen_shelf", com.github.ysbbbbbb.kaleidoscopecookery.block.kitchen.KitchenShelfBlock::new);
     public static DeferredBlock<Block> CANDIED_GLOW_BERRY_SKEWER_UPRIGHT = candiedSkewer(
@@ -184,7 +188,10 @@ public class ModBlocks {
     );
 
    public static DeferredBlock<Block> COLD_CUT_HAM_SLICES = registerBlock(
-      "cold_cut_ham_slices", () -> new FoodBiteThreeByThreeBlock(ModFoods.COLD_CUT_HAM_SLICES_BLOCK, 8, null)
+      "cold_cut_ham_slices", () -> new ColdCutHamSlicesBlock(ModFoods.COLD_CUT_HAM_SLICES_BLOCK, 8, null)
+   );
+   public static DeferredBlock<Block> HERCULES_HAM_BAT = registerBlock(
+      "hercules_ham_bat", () -> new FoodBiteThreeByThreeBlock(ModFoods.HERCULES_HAM_BAT_BLOCK, 8, null)
    );
    public static DeferredBlock<Block> BAMBOO_TUBE_RICE = registerBlock(
       "bamboo_tube_rice",
@@ -230,6 +237,9 @@ public class ModBlocks {
    public static Supplier<BlockEntityType<TeaBannerBlockEntity>> TEA_BANNER_BE = BLOCK_ENTITIES.register(
       "tea_banner", () -> new BlockEntityType<>(TeaBannerBlockEntity::new, (Block)TEA_BANNER.get())
    );
+   public static Supplier<BlockEntityType<RedLanternStringAnchorBlockEntity>> RED_LANTERN_STRING_ANCHOR_BE = BLOCK_ENTITIES.register(
+      "red_lantern_string_anchor", () -> new BlockEntityType<>(RedLanternStringAnchorBlockEntity::new, (Block)RED_LANTERN_STRING_ANCHOR.get())
+   );
    public static Supplier<BlockEntityType<SteamerBlockEntity>> STEAMER_BE = BLOCK_ENTITIES.register(
       "steamer", () -> new BlockEntityType<>(SteamerBlockEntity::new, (Block)STEAMER.get())
    );
@@ -242,8 +252,8 @@ public class ModBlocks {
    public static Supplier<BlockEntityType<TrashCanBlockEntity>> TRASH_CAN_BE = BLOCK_ENTITIES.register(
       "trash_can", () -> new BlockEntityType<>(TrashCanBlockEntity::new, (Block)TRASH_CAN.get())
    );
-   public static Supplier<BlockEntityType<FoodBiteThreeByThreeBlockEntity>> FOOD_BITE_THREE_BY_THREE_BE = BLOCK_ENTITIES.register(
-      "food_bite_three_by_three", () -> new BlockEntityType<>(FoodBiteThreeByThreeBlockEntity::new, (Block)COLD_CUT_HAM_SLICES.get())
+   public static Supplier<BlockEntityType<ColdCutHamSlicesBlockEntity>> COLD_CUT_HAM_SLICES_BE = BLOCK_ENTITIES.register(
+      "cold_cut_ham_slices", () -> new BlockEntityType<>(ColdCutHamSlicesBlockEntity::new, (Block)COLD_CUT_HAM_SLICES.get())
    );
    public static Supplier<BlockEntityType<ChairBlockEntity>> CHAIR_BE = BLOCK_ENTITIES.register(
       "chair",
