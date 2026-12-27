@@ -1,11 +1,11 @@
 package com.github.ysbbbbbb.kaleidoscopecookery.init.registry;
 
-import com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.BambooTrayBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 @EventBusSubscriber(modid = "kaleidoscope_cookery")
 public class CapabilitiesRegistry {
@@ -17,5 +17,8 @@ public class CapabilitiesRegistry {
       event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.TEAPOT_BE.get(), (b, side) -> b.getInputResourceHandler());
       event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.MILLSTONE_BE.get(), (b, side) ->
          side == net.minecraft.core.Direction.UP ? b.getInputResourceHandler() : null);
+      event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.FRUIT_BASKET_BE.get(), (b, side) -> b.getResourceHandler());
+      event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.POT_BE.get(), (b, side) -> b.getInputResourceHandler());
+      event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlocks.STOCKPOT_BE.get(), (b, side) -> b.getInputResourceHandler());
    }
 }

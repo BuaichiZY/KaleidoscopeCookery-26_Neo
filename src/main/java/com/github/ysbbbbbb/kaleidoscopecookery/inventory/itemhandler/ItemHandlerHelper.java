@@ -34,4 +34,19 @@ public final class ItemHandlerHelper {
       player.getInventory().add(remainder);
       if (!remainder.isEmpty() && !player.level().isClientSide()) player.drop(remainder, false, Prediction.SERVER_ONLY);
    }
+
+   public static int calcRedstoneFromInventory(IItemHandler inv) {
+      if (inv == null) return 0;
+      int nonEmpty = 0;
+      float total = 0.0F;
+      for (int i = 0; i < inv.getSlots(); i++) {
+         ItemStack stack = inv.getStackInSlot(i);
+         if (!stack.isEmpty()) {
+            total += (float)stack.getCount() / (float)Math.min(inv.getSlotLimit(i), stack.getMaxStackSize());
+            nonEmpty++;
+         }
+      }
+      total /= (float)inv.getSlots();
+      return net.minecraft.util.Mth.floor(total * 14.0F) + (nonEmpty > 0 ? 1 : 0);
+   }
 }

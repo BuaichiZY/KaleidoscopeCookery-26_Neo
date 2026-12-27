@@ -16,6 +16,7 @@ import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.FlexStockpotR
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.MillstoneRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.PotRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.RiceBowlRecipeSerializer;
+import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.ShapelessRemainderRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.SteamerRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.StockpotRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.serializer.TeapotRecipeSerializer;
@@ -89,6 +90,9 @@ public class ModRecipes {
    public static DeferredHolder<RecipeSerializer<?>, RecipeSerializer<?>> TEAPOT_SERIALIZER = RECIPE_SERIALIZERS.register("teapot", () -> new RecipeSerializer<>(TeapotRecipeSerializer.CODEC, TeapotRecipeSerializer.STREAM_CODEC));
    public static DeferredHolder<RecipeSerializer<?>, RecipeSerializer<?>> RICE_BOWL_SERIALIZER = RECIPE_SERIALIZERS.register(
       "rice_bowl", () -> new RecipeSerializer<>(RiceBowlRecipeSerializer.CODEC, RiceBowlRecipeSerializer.STREAM_CODEC)
+   );
+   public static DeferredHolder<RecipeSerializer<?>, RecipeSerializer<?>> SHAPELESS_REMAINDER_SERIALIZER = RECIPE_SERIALIZERS.register(
+      "shapeless_remainder", () -> new RecipeSerializer<>(ShapelessRemainderRecipeSerializer.CODEC, ShapelessRemainderRecipeSerializer.STREAM_CODEC)
    );
    public static final RecipeType<PotRecipe> POT_RECIPE = recipeType("pot");
    public static final RecipeType<FlexPotRecipe> FLEX_POT_RECIPE = recipeType("flex_pot");

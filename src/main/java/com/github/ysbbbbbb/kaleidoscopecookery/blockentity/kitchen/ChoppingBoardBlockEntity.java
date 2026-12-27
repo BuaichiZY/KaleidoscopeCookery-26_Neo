@@ -4,6 +4,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.api.blockentity.IChoppingBoard;
+import com.github.ysbbbbbb.kaleidoscopecookery.api.event.ChoppingBoardCutEvent;
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.BaseBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.ChoppingBoardRecipe;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.ModBlocks;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
 import com.github.ysbbbbbb.kaleidoscopecookery.inventory.itemhandler.ItemHandlerHelper;
 
 public class ChoppingBoardBlockEntity extends BaseBlockEntity implements IChoppingBoard {
@@ -100,11 +102,18 @@ public class ChoppingBoardBlockEntity extends BaseBlockEntity implements IChoppi
          level.playSound(null, this.worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 2.0F + level.getRandom().nextFloat() * 0.2F);
          return true;
       } else if (cutterItem.is(TagMod.KITCHEN_KNIFE)) {
+         ChoppingBoardCutEvent.Pre preEvent = new ChoppingBoardCutEvent.Pre(level, user, cutterItem, this);
+         if (NeoForge.EVENT_BUS.post(preEvent).isCanceled()) {
+            return false;
+         }
+
          int quickKnifeLevel = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
             .get(ModEnchantments.QUICK_KNIFE).map(cutterItem::getEnchantmentLevel).orElse(0);
          this.currentCutCount = Math.min(this.maxCutCount, this.currentCutCount + (1 << Math.clamp(quickKnifeLevel, 0, 2)));
          this.playParticlesSound();
          this.refresh();
+
+         NeoForge.EVENT_BUS.post(new ChoppingBoardCutEvent.Post(level, user, cutterItem, this));
          return true;
       } else {
          return false;

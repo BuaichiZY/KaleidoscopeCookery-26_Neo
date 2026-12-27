@@ -1,8 +1,10 @@
 package com.github.ysbbbbbb.kaleidoscopecookery.client;
 
+import com.github.ysbbbbbb.kaleidoscopecookery.client.runtime.RuntimeRecipeBinderOverlay;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.KitchenShovelItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.OilPotItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RawDoughItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.RecipeBinderItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.RecipeItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.SteamerItem;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.TransmutationLunchBagItem;
@@ -46,6 +48,7 @@ public final class ClientItemModelProperties {
    @SubscribeEvent
    public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
       event.register(RawDoughItem.PULL_PROPERTY, PullProgress.MAP_CODEC);
+      event.register(RecipeBinderItem.RECIPE_BINDER_STATE_PROPERTY, RecipeBinderState.MAP_CODEC);
    }
 
    static {
@@ -143,6 +146,28 @@ public final class ClientItemModelProperties {
 
       @Override
       public MapCodec<PullProgress> type() {
+         return MAP_CODEC;
+      }
+   }
+
+   private static final class RecipeBinderState implements net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty {
+      private static final RecipeBinderState INSTANCE = new RecipeBinderState();
+      private static final MapCodec<RecipeBinderState> MAP_CODEC = MapCodec.unit(INSTANCE);
+
+      @Override
+      public float get(ItemStack stack, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+         LivingEntity entity = owner == null ? null : owner.asLivingEntity();
+         if (RuntimeRecipeBinderOverlay.isOpenFor(stack, entity)) {
+            return RecipeBinderItem.OPEN;
+         }
+         if (RecipeBinderItem.getSelectedIndex(stack) >= 0) {
+            return RecipeBinderItem.SELECTED;
+         }
+         return RecipeBinderItem.NORMAL;
+      }
+
+      @Override
+      public MapCodec<RecipeBinderState> type() {
          return MAP_CODEC;
       }
    }

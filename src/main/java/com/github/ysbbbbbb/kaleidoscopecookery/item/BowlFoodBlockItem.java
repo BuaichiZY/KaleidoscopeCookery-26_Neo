@@ -5,17 +5,13 @@ import com.github.ysbbbbbb.kaleidoscopecookery.block.food.FoodBiteBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.config.ClientConfig;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.ModFoods;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.registry.CompatRegistry;
-import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.Quality;
-import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.QualityUtils;
 import com.google.common.collect.Lists;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -52,7 +48,6 @@ import com.github.ysbbbbbb.kaleidoscopecookery.inventory.itemhandler.ItemHandler
 
 public class BowlFoodBlockItem extends BlockItem implements IHasContainer {
    private final List<MobEffectInstance> effectInstances = Lists.newArrayList();
-   private final Function<Quality, List<MobEffectInstance>> effectCache = Util.memoize(quality -> QualityUtils.modifyEffects(this.effectInstances, quality));
    private final Optional<Item> usingConvertsTo;
 
    public BowlFoodBlockItem(Block block, FoodProperties properties, @Nullable ItemLike usingConvertsTo) {
@@ -141,18 +136,9 @@ public class BowlFoodBlockItem extends BlockItem implements IHasContainer {
       boolean showEffect = !this.effectInstances.isEmpty()
          && CompatRegistry.SHOW_POTION_EFFECT_TOOLTIPS
          && (Boolean)ClientConfig.SHOW_FOOD_EFFECT_TOOLTIPS.get();
-      if (QualityUtils.hasQuality(stack)) {
-         Quality quality = QualityUtils.getQuality(stack);
-         tooltip.accept(quality.getTooltip());
-         if (showEffect) {
-            tooltip.accept(CommonComponents.space());
-            PotionContents.addPotionTooltip(this.effectCache.apply(quality), tooltip, 1.0F, context.tickRate());
-         }
-      } else {
-         if (showEffect) {
-            tooltip.accept(CommonComponents.space());
-            PotionContents.addPotionTooltip(this.effectInstances, tooltip, 1.0F, context.tickRate());
-         }
+      if (showEffect) {
+         tooltip.accept(CommonComponents.space());
+         PotionContents.addPotionTooltip(this.effectInstances, tooltip, 1.0F, context.tickRate());
       }
    }
 

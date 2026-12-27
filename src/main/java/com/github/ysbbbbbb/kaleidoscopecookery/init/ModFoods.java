@@ -870,4 +870,7 @@ public interface ModFoods {
       .alwaysEdible()
       .build();
    FoodProperties COLD_CUT_HAM_SLICES_BLOCK = new LegacyBuilder().nutrition(4).saturationModifier(0.8F).alwaysEdible().build();
+   FoodProperties PAN_SEARED_MONSTER_MEAT_BLOCK = new LegacyBuilder().nutrition(2).saturationModifier(0.0F).alwaysEdible().build();
+   FoodProperties PAN_SEARED_MONSTER_MEAT_ITEM = new LegacyBuilder().nutrition(6).saturationModifier(0.0F).alwaysEdible().build();
+   FoodProperties HERCULES_HAM_BAT_BLOCK = new LegacyBuilder().nutrition(6).saturationModifier(0.0F).alwaysEdible().build();
 }

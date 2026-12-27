@@ -45,23 +45,6 @@ public class RightClickEvent {
          }
          return;
       }
-      Item maidItem = (Item)BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("touhou_little_maid", "smart_slab_has_maid"));
-      if (player.isSecondaryUseActive()
-         && hand == InteractionHand.MAIN_HAND
-         && !itemInHand.is(Items.DEBUG_STICK)
-         && !itemInHand.is(Items.FIREWORK_ROCKET)
-         && (maidItem == null || !itemInHand.is(maidItem))
-         && level.getBlockEntity(pos) instanceof FruitBasketBlockEntity fruitBasketBlock) {
-         if (item instanceof BlockItem) {
-            Direction clickedFace = event.getFace();
-            if (clickedFace != Direction.UP) {
-               return;
-            }
-         }
-
-         fruitBasketBlock.takeOut(player);
-         event.setCanceled(true);
-      }
    }
 
    @SubscribeEvent

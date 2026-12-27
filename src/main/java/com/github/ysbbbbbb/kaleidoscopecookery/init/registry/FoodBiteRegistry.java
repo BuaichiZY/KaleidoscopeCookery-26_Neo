@@ -48,6 +48,7 @@ public class FoodBiteRegistry {
    public static Identifier FRIED_CATERPILLAR;
    public static Identifier FRIED_SPRING_ROLL;
    public static Identifier SPICY_BLOOD_STEW;
+   public static Identifier PAN_SEARED_MONSTER_MEAT;
    public static Identifier BRAISED_PORK_RIBS;
    public static Identifier COLD_ROASTED_MEAT;
    public static Identifier OIL_SPLASHED_FISH;
@@ -139,6 +140,9 @@ public class FoodBiteRegistry {
       );
       FRIED_SPRING_ROLL = registry.registerFoodData(
          "fried_spring_roll", FoodBiteRegistry.FoodData.create(3, ModFoods.FRIED_SPRING_ROLL_BLOCK, ModFoods.FRIED_SPRING_ROLL_ITEM)
+      );
+      PAN_SEARED_MONSTER_MEAT = registry.registerFoodData(
+         "pan_seared_monster_meat", FoodBiteRegistry.FoodData.create(3, ModFoods.PAN_SEARED_MONSTER_MEAT_BLOCK, ModFoods.PAN_SEARED_MONSTER_MEAT_ITEM)
       );
       BRAISED_PORK_RIBS = registry.registerFoodData(
          "braised_pork_ribs",
